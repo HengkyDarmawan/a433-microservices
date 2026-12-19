@@ -1,0 +1,35 @@
+# Menentukan versi sintaks Docker Compose (versi 2 atau lebih)
+version: '3.8'
+
+# Mendefinisikan daftar service yang akan dijalankan
+services:
+  # Service utama aplikasi web Node.js/Express
+  item-app:
+    # Menggunakan image item-app dari GitHub Packages
+    image: ghcr.io/hengkydarmawan/item-app:v1
+    # Menentukan nama container sesuai arsitektur
+    container_name: item-app
+    # Memetakan port 80 di host ke port 8080 di dalam container
+    ports:
+      - "80:8080"
+    # Memastikan item-app hanya berjalan setelah item-db aktif
+    depends_on:
+      - item-db
+    # Kebijakan restart agar container otomatis hidup kembali jika berhenti
+    restart: always
+
+  # Service database MongoDB
+  item-db:
+    # Menggunakan image MongoDB versi 3 dari Docker Hub
+    image: mongo:3
+    # Menentukan nama container agar cocok dengan DB_HOST
+    container_name: item-db
+    # Memasang volume app-db ke direktori data MongoDB di container
+    volumes:
+      - app-db:/data/db
+    # Kebijakan restart agar container otomatis hidup kembali jika berhenti
+    restart: always
+
+# Mendefinisikan volume persisten bernama app-db
+volumes:
+  app-db:
