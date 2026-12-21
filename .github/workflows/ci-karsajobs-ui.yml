@@ -1,0 +1,56 @@
+name: CI Pipeline - karsajobs-ui
+
+on:
+  push:
+    branches:
+      - karsajobs-ui
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  # Tahap 1: Instal hadolint dan lakukan linting terhadap Dockerfile
+  lint-dockerfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install hadolint
+        run: |
+          curl -sSfL https://github.com/hadolint/hadolint/releases/latest/download/hadolint-Linux-x86_64 -o /tmp/hadolint
+          sudo install -m 755 /tmp/hadolint /usr/local/bin/hadolint
+          hadolint --version
+
+      - name: Lint Dockerfile with hadolint
+        run: hadolint --failure-threshold error Dockerfile
+
+  # Tahap 2: Build dan push image frontend ke GitHub Packages (GHCR)
+  build-app-karsajobs-ui:
+    needs: [lint-dockerfile]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          provenance: false
+          sbom: false
+          tags: |
+            ghcr.io/hengkydarmawan/karsajobs-ui:latest
+            ghcr.io/hengkydarmawan/karsajobs-ui:${{ github.sha }}
